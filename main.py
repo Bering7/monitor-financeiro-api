@@ -52,10 +52,17 @@ else:
 # ==============================================================================
 # 2. INICIALIZAÇÃO DO FASTAPI & CONFIGURAÇÃO DE CORS
 # ==============================================================================
+# [OBSOLETO] Funcionalidade de importação de extratos/gastos desativada por padrão.
+# O código permanece preservado e pode ser reativado via ENABLE_GASTOS_API=true.
+API_GASTOS_OBSOLETA = os.getenv("ENABLE_GASTOS_API", "false").lower() != "true"
+
 app = FastAPI(
     title="Monitor Financeiro API",
-    description="Microsserviço de processamento de extratos bancários com auto-categorização inteligente e integração com Supabase.",
-    version="1.0.0"
+    description="Microsserviço de processamento de extratos bancários (atualmente obsoleto/desativado).",
+    version="1.0.0",
+    docs_url=None if API_GASTOS_OBSOLETA else "/docs",
+    redoc_url=None if API_GASTOS_OBSOLETA else "/redoc",
+    openapi_url=None if API_GASTOS_OBSOLETA else "/openapi.json",
 )
 
 # Configuração de CORS aberta para integração com frontends (ex: Vercel)
@@ -510,9 +517,10 @@ def mapear_colunas_extrato(df: pd.DataFrame) -> Tuple[str, Optional[str], Option
 async def root():
     """Rota raiz para verificação rápida de status e conexão com Supabase."""
     return {
-        "status": "online",
+        "status": "obsolete" if API_GASTOS_OBSOLETA else "online",
         "servico": "Monitor Financeiro API",
         "versao": "1.0.0",
+        "ativa": not API_GASTOS_OBSOLETA,
         "supabase_conectado": supabase is not None
     }
 
@@ -525,7 +533,9 @@ async def health_check():
     "/processar-extrato",
     response_model=ProcessarExtratoResponse,
     status_code=status.HTTP_200_OK,
-    tags=["Extrato"]
+    tags=["Extrato"],
+    deprecated=True,
+    include_in_schema=not API_GASTOS_OBSOLETA,
 )
 async def processar_extrato(
     file: UploadFile = File(..., description="Arquivo CSV do extrato bancário"),
@@ -533,10 +543,15 @@ async def processar_extrato(
     x_user_id: Optional[str] = Header(None, alias="X-User-Id", description="ID do usuário via Header (alternativo)")
 ):
     """
-    Recebe um extrato bancário em CSV, lê com Pandas pulando metadados de bancos (ex: Banco Inter),
+    [OBSOLETO] Recebe um extrato bancário em CSV, lê com Pandas pulando metadados de bancos (ex: Banco Inter),
     mapeia automaticamente colunas de data/histórico/descrição/valor, aplica auto-categorização inteligente
     assegurando a contabilização de entradas, estornos e resgates, e devolve a prévia estruturada.
     """
+    if API_GASTOS_OBSOLETA:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Funcionalidade de processamento de extratos desativada."
+        )
     # 1. Validação da extensão do arquivo
     nome_arquivo = file.filename or ""
     if not nome_arquivo.lower().endswith((".csv", ".txt")):
@@ -673,13 +688,20 @@ async def processar_extrato(
 @app.post(
     "/salvar-lote",
     status_code=status.HTTP_201_CREATED,
-    tags=["Transações"]
+    tags=["Transações"],
+    deprecated=True,
+    include_in_schema=not API_GASTOS_OBSOLETA,
 )
 async def salvar_lote(payload: SalvarLoteRequest):
     """
-    Persiste em lote na tabela 'transacoes' do Supabase as transações revisadas e aprovadas pelo usuário.
+    [OBSOLETO] Persiste em lote na tabela 'transacoes' do Supabase as transações revisadas e aprovadas pelo usuário.
     Normaliza os tipos e valores para garantir compatibilidade com as restrições do banco.
     """
+    if API_GASTOS_OBSOLETA:
+        raise HTTPException(
+            status_code=status.HTTP_410_GONE,
+            detail="Funcionalidade de salvamento em lote de extratos desativada."
+        )
     if supabase is None:
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,

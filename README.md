@@ -1,5 +1,7 @@
 # 💰 Monitor Financeiro API
 
+> **Status: Obsoleto / Desativado.** Os endpoints de importação de extratos (`/processar-extrato` e `/salvar-lote`) e a documentação pública (`/docs`, `/redoc`) estão desativados por padrão (`410 Gone`). O código segue preservado e pode ser reativado definindo `ENABLE_GASTOS_API=true`.
+
 Microsserviço backend em **Python** desenvolvido com **FastAPI** e **Pandas**, responsável pela ingestão, processamento resiliente de extratos bancários em formato CSV, auto-categorização inteligente de despesas/receitas por palavras-chave e persistência segura no banco de dados **Supabase**.
 
 ---
